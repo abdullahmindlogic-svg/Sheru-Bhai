@@ -1,0 +1,63 @@
+name: Sheru Bhai Android Build
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract ZIP and find project
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q -o sheru-bhai-android.zip -d _extracted
+          test -f _extracted/settings.gradle || { echo "::error::sheru-bhai-android.zip ঠিক নেই"; exit 1; }
+
+      - name: Download logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _extracted/app/src/main/res/drawable
+          curl -fL --retry 3 -o _extracted/app/src/main/res/drawable/logo.png https://i.ibb.co/DDXQpZJV/1000244777.png
+          file _extracted/app/src/main/res/drawable/logo.png | grep -q "PNG image" || { echo "::error::লোগো লিংকে PNG পাওয়া যায়নি"; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        working-directory: _extracted
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace --console=plain assembleDebug 2>&1 | tee build.log
+
+      - name: Error summary (only on failure)
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## Build error summary"
+            grep -A12 'What went wrong' _extracted/build.log | head -40 || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SheruBhai-debug-apk
+          path: _extracted/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
