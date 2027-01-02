@@ -11,9 +11,10 @@ jobs:
       - run: unzip -q -o sheru-bhai-runner-android.zip -d app-src
       - name: Logo
         run: |
-          curl -fL --retry 3 -o logo.png https://i.ibb.co/N25Y8hvM/file-000000002a349211b61216c63950bbf3.png
-          file logo.png | grep -q "PNG image"
-          convert logo.png -resize 432x432 app-src/app/src/main/res/drawable/logo.png
+          RES=app-src/app/src/main/res
+          mkdir -p $RES/drawable-nodpi
+          curl -fL --retry 3 -o $RES/drawable-nodpi/logo.png https://i.ibb.co/N25Y8hvM/file-000000002a349211b61216c63950bbf3.png
+          rm -f $RES/drawable/logo.png
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
